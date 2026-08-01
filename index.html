@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Cómo aprende una red neuronal — EvoAcademy</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&family=Roboto:wght@400;500;700&family=Ubuntu:wght@400;700&display=swap');
+
+  :root{
+    --navy: #222e50;
+    --navy-soft: #3c4a72;
+    --blue: #346df1;
+    --blue-soft: #eaf0ff;
+    --white: #ffffff;
+    --bg: #f7f8fb;
+    --panel: #ffffff;
+    --line: #e3e7f0;
+    --muted: #6b7488;
+    --muted-2: #a7aec2;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--navy);
+    font-family:'Roboto',sans-serif;
+    min-height:100vh;
+    padding:40px 20px 60px;
+  }
+
+  .wrap{max-width:980px;margin:0 auto;}
+
+  .logo{
+    font-family:'Ubuntu',sans-serif;
+    font-size:20px;
+    color:var(--navy);
+    margin-bottom:26px;
+  }
+  .logo b{font-weight:700;color:var(--blue);}
+  .logo span{font-weight:400;}
+
+  header{margin-bottom:34px;}
+  .eyebrow{
+    font-family:'Roboto',sans-serif;
+    font-weight:700;
+    font-size:12px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--blue);
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:14px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:7px;height:7px;border-radius:50%;
+    background:var(--blue);
+  }
+  h1{
+    font-family:'Lato',sans-serif;
+    font-weight:900;
+    font-size:clamp(30px,4.6vw,46px);
+    line-height:1.12;
+    margin:0 0 16px;
+    letter-spacing:-0.01em;
+    color:var(--navy);
+  }
+  h1 span{color:var(--blue);}
+  .lede{
+    color:var(--muted);
+    font-size:16px;
+    line-height:1.65;
+    max-width:640px;
+  }
+  .lede b{color:var(--navy);font-weight:700;}
+
+  .controls{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin:26px 0 20px;
+    align-items:center;
+  }
+  button{
+    font-family:'Roboto',sans-serif;
+    font-weight:500;
+    font-size:13.5px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--navy);
+    padding:10px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:border-color .15s, transform .1s, background .15s;
+  }
+  button:hover{border-color:var(--navy-soft); background:#f2f4fa;}
+  button:active{transform:scale(.97);}
+  button#btnNext{
+    background:var(--blue);
+    border-color:var(--blue);
+    color:#fff;
+    font-weight:700;
+  }
+  button#btnNext:hover{background:#2a5cd0;border-color:#2a5cd0;}
+  button#btnReset{color:var(--muted);}
+  button:disabled{opacity:.35;cursor:not-allowed;}
+
+  .step-tag{
+    margin-left:auto;
+    font-family:'Roboto',sans-serif;
+    font-size:13px;
+    color:var(--muted);
+    padding:8px 4px;
+  }
+  .step-tag b{color:var(--navy);}
+
+  .stage{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:10px 8px 4px;
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 1px 3px rgba(34,46,80,0.04);
+  }
+  svg{width:100%;height:auto;display:block;}
+
+  .node{
+    fill:#fbfcfe;
+    stroke:var(--muted-2);
+    stroke-width:1.6;
+    transition:stroke .25s, fill .25s, filter .25s;
+  }
+  .node.active-fwd{stroke:var(--blue); fill:var(--blue-soft); filter:drop-shadow(0 0 5px rgba(52,109,241,.35));}
+  .node.active-bwd{stroke:var(--navy); fill:#e7eaf3; filter:drop-shadow(0 0 5px rgba(34,46,80,.3));}
+  .node-label{
+    font-family:'Roboto',sans-serif;
+    font-weight:500;
+    font-size:11px;
+    fill:var(--muted);
+    text-anchor:middle;
+  }
+  .layer-label{
+    font-family:'Lato',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    fill:var(--muted);
+    text-anchor:middle;
+    letter-spacing:.02em;
+  }
+
+  .edge{
+    stroke:var(--line);
+    stroke-width:1.4;
+    transition:stroke .25s, stroke-width .25s;
+  }
+  .edge.active-fwd{stroke:var(--blue); stroke-width:2.2;}
+  .edge.active-bwd{stroke:var(--navy); stroke-width:2.2;}
+
+  .pulse{
+    r:4.5;
+    filter:drop-shadow(0 0 4px currentColor);
+  }
+  .pulse.fwd{fill:var(--blue); color:var(--blue);}
+  .pulse.bwd{fill:var(--navy); color:var(--navy);}
+
+  .panel{
+    margin-top:20px;
+    display:grid;
+    grid-template-columns:1.3fr 1fr;
+    gap:16px;
+  }
+  @media (max-width:720px){ .panel{grid-template-columns:1fr;} }
+
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:20px 22px;
+    box-shadow:0 1px 3px rgba(34,46,80,0.04);
+  }
+  .card h3{
+    font-family:'Lato',sans-serif;
+    font-weight:900;
+    font-size:15px;
+    margin:0 0 10px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:var(--navy);
+  }
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block;}
+  .dot.fwd{background:var(--blue);}
+  .dot.bwd{background:var(--navy);}
+
+  #stepText{
+    color:var(--muted);
+    font-size:14.5px;
+    line-height:1.7;
+    min-height:78px;
+  }
+  #stepText b{color:var(--navy);}
+  #stepText .fwd-txt{color:var(--blue); font-weight:700;}
+  #stepText .bwd-txt{color:var(--navy); font-weight:700;}
+
+  .math{
+    font-family:'Roboto',sans-serif;
+    font-size:14px;
+    background:#f7f9fd;
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:14px 16px;
+    color:var(--muted);
+    line-height:1.75;
+    min-height:78px;
+    white-space:pre-wrap;
+  }
+  .math .term{color:var(--navy); font-weight:700;}
+  .math .term2{color:var(--blue); font-weight:700;}
+
+  .progress{
+    display:flex;
+    gap:6px;
+    margin-top:18px;
+  }
+  .seg{
+    flex:1;
+    height:4px;
+    border-radius:2px;
+    background:var(--line);
+    transition:background .2s;
+  }
+  .seg.done-fwd{background:var(--blue);}
+  .seg.done-bwd{background:var(--navy);}
+
+  .concepts{
+    margin-top:34px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+  }
+  @media (max-width:720px){ .concepts{grid-template-columns:1fr 1fr;} }
+  .concept{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:16px 16px 18px;
+    box-shadow:0 1px 3px rgba(34,46,80,0.04);
+  }
+  .concept .k{
+    font-family:'Roboto',sans-serif;
+    font-weight:700;
+    font-size:11px;
+    color:var(--muted-2);
+    letter-spacing:.08em;
+  }
+  .concept h4{
+    font-family:'Lato',sans-serif;
+    font-weight:900;
+    font-size:14.5px;
+    margin:6px 0 6px;
+    color:var(--navy);
+  }
+  .concept p{
+    font-size:12.5px;
+    color:var(--muted);
+    line-height:1.6;
+    margin:0;
+  }
+
+  footer{
+    margin-top:40px;
+    font-size:12px;
+    color:var(--muted-2);
+    font-family:'Roboto',sans-serif;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="logo"><b>Evo</b><span>Academy</span></div>
+
+  <header>
+    <div class="eyebrow">Cómo aprenden las máquinas</div>
+    <h1>Así corrige sus errores<br>un sistema de <span>inteligencia artificial</span></h1>
+    <p class="lede">
+      Cuando entrenamos un sistema de IA, este primero <b style="color:var(--blue)">intenta responder</b> con la
+      información que tiene. Luego comparamos su respuesta con la correcta y, si se equivocó,
+      esa información <b style="color:var(--navy)">viaja hacia atrás</b> para que el sistema ajuste
+      lo que sabe y la próxima vez responda mejor. A este proceso se le llama <b>retropropagación</b>.
+    </p>
+  </header>
+
+  <div class="controls">
+    <button id="btnNext">▶ Siguiente paso</button>
+    <button id="btnPrev">◀ Anterior</button>
+    <button id="btnReset">↺ Reiniciar</button>
+    <div class="step-tag">Paso <b id="stepNum">0</b> / 6</div>
+  </div>
+
+  <div class="stage">
+    <svg id="net" viewBox="0 0 920 340" xmlns="http://www.w3.org/2000/svg"></svg>
+  </div>
+
+  <div class="progress" id="progress"></div>
+
+  <div class="panel">
+    <div class="card">
+      <h3>Qué está pasando</h3>
+      <div id="stepText">Presiona <b>Siguiente paso</b> para ver el recorrido.</div>
+    </div>
+    <div class="card">
+      <h3>En simple</h3>
+      <div class="math" id="mathBox">Aquí vas a ver, en palabras simples, qué calcula el sistema en cada momento.</div>
+    </div>
+  </div>
+
+  <div class="concepts">
+    <div class="concept">
+      <div class="k">01 · RESPUESTA</div>
+      <h4>El sistema responde</h4>
+      <p>Con lo que sabe hasta ahora, el sistema procesa la información paso a paso y entrega una respuesta.</p>
+    </div>
+    <div class="concept">
+      <div class="k">02 · COMPARACIÓN</div>
+      <h4>Se mide el error</h4>
+      <p>Se compara esa respuesta con la respuesta correcta y se obtiene un número que indica qué tan lejos estuvo.</p>
+    </div>
+    <div class="concept">
+      <div class="k">03 · REVISIÓN</div>
+      <h4>El error viaja hacia atrás</h4>
+      <p>Ese error se reparte hacia atrás entre todas las partes del sistema que participaron en la respuesta.</p>
+    </div>
+    <div class="concept">
+      <div class="k">04 · AJUSTE</div>
+      <h4>El sistema se corrige</h4>
+      <p>Cada parte del sistema se ajusta un poco, para acercarse más a la respuesta correcta la próxima vez.</p>
+    </div>
+  </div>
+
+  <footer>EvoAcademy · esquema interactivo</footer>
+</div>
+
+<script>
+(function(){
+  const svgNS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById('net');
+
+  const layers = [
+    { x:90,  labels:['Dato 1','Dato 2'],        name:'Entrada' },
+    { x:340, labels:['●','●','●'],   name:'Procesamiento' },
+    { x:590, labels:['Respuesta'],              name:'Salida' },
+    { x:800, labels:['Error'],              name:'Comparación' }
+  ];
+  const yCenter = 170;
+  const ySpread = 62;
+
+  function nodeY(i, n){
+    if(n===1) return yCenter;
+    const total = (n-1)*ySpread;
+    return yCenter - total/2 + i*ySpread;
+  }
+
+  const nodes = [];
+  layers.forEach((layer, li)=>{
+    layer.labels.forEach((lab, i)=>{
+      nodes.push({
+        id: li+'_'+i,
+        layer: li,
+        x: layer.x,
+        y: nodeY(i, layer.labels.length),
+        label: lab
+      });
+    });
+  });
+
+  function nodesInLayer(li){ return nodes.filter(n=>n.layer===li); }
+
+  const edges = [];
+  for(let li=0; li<layers.length-1; li++){
+    const A = nodesInLayer(li), B = nodesInLayer(li+1);
+    A.forEach(a=>{ B.forEach(b=>{ edges.push({a:a.id, b:b.id, from:li, to:li+1}); }); });
+  }
+
+  const byId = {}; nodes.forEach(n=>byId[n.id]=n);
+
+  function el(tag, attrs){
+    const e = document.createElementNS(svgNS, tag);
+    for(const k in attrs) e.setAttribute(k, attrs[k]);
+    return e;
+  }
+
+  const edgeEls = {};
+  edges.forEach(e=>{
+    const a = byId[e.a], b = byId[e.b];
+    const line = el('line', {x1:a.x, y1:a.y, x2:b.x, y2:b.y, class:'edge'});
+    svg.appendChild(line);
+    edgeEls[e.a+'-'+e.b] = line;
+  });
+
+  const nodeEls = {};
+  nodes.forEach(n=>{
+    const c = el('circle', {cx:n.x, cy:n.y, r:20, class:'node'});
+    svg.appendChild(c);
+    const t = el('text', {x:n.x, y:n.y+5, class:'node-label'});
+    t.textContent = n.label;
+    svg.appendChild(t);
+    nodeEls[n.id] = c;
+  });
+
+  layers.forEach(layer=>{
+    const t = el('text', {x:layer.x, y:290, class:'layer-label'});
+    t.textContent = layer.name;
+    svg.appendChild(t);
+  });
+
+  const steps = [
+    {
+      dir:null, nodesActive:[],
+      text: 'Este es el recorrido completo: <b>entrada → procesamiento → respuesta → comparación</b>. Lo vamos a recorrer dos veces: una hacia adelante y otra hacia atrás.',
+      math: 'Todavía no hay nada calculado. Presiona "Siguiente paso" para comenzar.'
+    },
+    {
+      dir:'fwd', from:0, to:1,
+      text: '<span class="fwd-txt">Hacia adelante (1/3):</span> los datos de entrada pasan a la primera etapa de procesamiento.',
+      math: 'El sistema combina los datos de entrada según lo que ha aprendido hasta ahora.'
+    },
+    {
+      dir:'fwd', from:1, to:2,
+      text: '<span class="fwd-txt">Hacia adelante (2/3):</span> con ese procesamiento, el sistema arma su respuesta final.',
+      math: 'Toda la información recorrida se resume en una única respuesta.'
+    },
+    {
+      dir:'loss', from:2, to:3,
+      text: '<span class="fwd-txt">Comparación:</span> se compara la respuesta del sistema con la respuesta correcta.',
+      math: 'Diferencia = respuesta correcta − respuesta del sistema.\nMientras más grande, más se equivocó.'
+    },
+    {
+      dir:'bwd', from:3, to:2,
+      text: '<span class="bwd-txt">Hacia atrás (1/3):</span> esa diferencia empieza a viajar en sentido contrario, desde la respuesta hacia el procesamiento.',
+      math: 'Se calcula cuánta responsabilidad tuvo la respuesta final en el error.'
+    },
+    {
+      dir:'bwd', from:2, to:1,
+      text: '<span class="bwd-txt">Hacia atrás (2/3):</span> el error se reparte entre las etapas de procesamiento que ayudaron a construir la respuesta.',
+      math: 'Responsabilidad de esta etapa = <span class="term">parte del error</span> que le corresponde.'
+    },
+    {
+      dir:'bwd', from:1, to:0,
+      text: '<span class="bwd-txt">Hacia atrás (3/3):</span> el error llega hasta el principio. Con esa información, el sistema ajusta lo que sabe para responder mejor la próxima vez.',
+      math: 'Conocimiento nuevo = <span class="term2">conocimiento anterior</span> corregido con <span class="term">el error detectado</span>.'
+    }
+  ];
+
+  let current = 0;
+  let pulseTimer = null;
+
+  const stepTextEl = document.getElementById('stepText');
+  const mathBoxEl = document.getElementById('mathBox');
+  const stepNumEl = document.getElementById('stepNum');
+  const progressEl = document.getElementById('progress');
+  const btnNext = document.getElementById('btnNext');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnReset = document.getElementById('btnReset');
+
+  function buildProgress(){
+    progressEl.innerHTML = '';
+    for(let i=0;i<6;i++){
+      const d = document.createElement('div');
+      d.className = 'seg';
+      progressEl.appendChild(d);
+    }
+  }
+  buildProgress();
+
+  function clearActive(){
+    Object.values(nodeEls).forEach(n=>n.setAttribute('class','node'));
+    Object.values(edgeEls).forEach(e=>e.setAttribute('class','edge'));
+  }
+
+  function activateTransition(from, to, cls){
+    const A = nodesInLayer(from), B = nodesInLayer(to);
+    A.forEach(a=> nodeEls[a.id].setAttribute('class', 'node '+cls));
+    B.forEach(b=> nodeEls[b.id].setAttribute('class', 'node '+cls));
+    A.forEach(a=>{
+      B.forEach(b=>{
+        const key = from < to ? (a.id+'-'+b.id) : (b.id+'-'+a.id);
+        if(edgeEls[key]) edgeEls[key].setAttribute('class','edge '+cls);
+      });
+    });
+  }
+
+  function runPulse(from, to, colorClass){
+    if(pulseTimer) { cancelAnimationFrame(pulseTimer); pulseTimer=null; }
+    const existing = svg.querySelectorAll('.pulse');
+    existing.forEach(p=>p.remove());
+
+    const A = nodesInLayer(from), B = nodesInLayer(to);
+    const pulses = [];
+    A.forEach(a=>{
+      B.forEach(b=>{
+        const p = el('circle', {class:'pulse '+colorClass, cx:a.x, cy:a.y});
+        svg.appendChild(p);
+        pulses.push({el:p, x1:a.x, y1:a.y, x2:b.x, y2:b.y, t:Math.random()*0.4});
+      });
+    });
+
+    let t0 = null;
+    function frame(ts){
+      if(!t0) t0 = ts;
+      const elapsed = (ts - t0)/1000;
+      pulses.forEach(p=>{
+        const tt = (elapsed*0.9 + p.t) % 1;
+        const x = p.x1 + (p.x2-p.x1)*tt;
+        const y = p.y1 + (p.y2-p.y1)*tt;
+        p.el.setAttribute('cx', x);
+        p.el.setAttribute('cy', y);
+      });
+      if(elapsed < 2.4){
+        pulseTimer = requestAnimationFrame(frame);
+      } else {
+        pulses.forEach(p=>p.el.remove());
+      }
+    }
+    pulseTimer = requestAnimationFrame(frame);
+  }
+
+  function render(){
+    const s = steps[current];
+    clearActive();
+
+    stepNumEl.textContent = current;
+    stepTextEl.innerHTML = s.text;
+    mathBoxEl.innerHTML = s.math;
+
+    const segs = progressEl.children;
+    for(let i=0;i<segs.length;i++){
+      segs[i].className = 'seg';
+    }
+    if(current>=1 && current<=3){
+      for(let i=0;i<current;i++) segs[i].className = 'seg done-fwd';
+    }
+    if(current>=4){
+      for(let i=0;i<3;i++) segs[i].className = 'seg done-fwd';
+      for(let i=3;i<current;i++) segs[i].className = 'seg done-bwd';
+    }
+
+    if(s.dir === 'fwd' || s.dir === 'loss'){
+      activateTransition(s.from, s.to, 'active-fwd');
+      runPulse(s.from, s.to, 'fwd');
+    } else if(s.dir === 'bwd'){
+      activateTransition(s.to, s.from, 'active-bwd');
+      runPulse(s.from, s.to, 'bwd');
+    }
+
+    btnPrev.disabled = current===0;
+    btnNext.disabled = current===steps.length-1;
+  }
+
+  btnNext.addEventListener('click', ()=>{
+    if(current < steps.length-1){ current++; render(); }
+  });
+  btnPrev.addEventListener('click', ()=>{
+    if(current > 0){ current--; render(); }
+  });
+  btnReset.addEventListener('click', ()=>{
+    current = 0; render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
